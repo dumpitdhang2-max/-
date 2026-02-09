@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Loading… Us?</title>
+<style>
+  body {
+    margin: 0;
+    background: #0b0b0b;
+    color: #ffd6e8;
+    font-family: "Courier New", monospace;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  #game {
+    text-align: center;
+    width: 90%;
+    max-width: 420px;
+    position: relative;
+  }
+
+  button {
+    margin-top: 20px;
+    padding: 10px 18px;
+    font-size: 14px;
+    background: transparent;
+    border: 2px solid #ffd6e8;
+    color: #ffd6e8;
+    cursor: pointer;
+    transition: transform .1s ease;
+  }
+  button:hover {
+    background: #ffd6e8;
+    color: #0b0b0b;
+  }
+  button:active {
+    transform: scale(0.98);
+  }
+
+  .heart {
+    color: pink;
+    font-size: 22px;
+    animation: pulse 1.4s infinite;
+  }
+  @keyframes pulse {
+    0% { opacity: 0.5; }
+    50% { opacity: 1; }
+    100% { opacity: 0.5; }
+  }
+
+  /* Pixel character */
+  .pixel {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 12px;
+    position: relative;
+    transform: translateY(0);
+    animation: bob 1.2s ease-in-out infinite;
+  }
+  @keyframes bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
+  .pixel .block {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background: #ffd6e8;
+  }
+  .pixel .skin { background: #f4b0c2; }
+  .pixel .hair { background: #2b1b2f; }
+  .pixel .shirt { background: #ff9ecb; }
+  .pixel .pants { background: #2c2c5a; }
+  .pixel .eye { background: #0b0b0b; }
+
+  /* screen shake for the ask moment */
+  .shake {
+    animation: shake 0.35s ease-in-out;
+  }
+  @keyframes shake {
+    0% { transform: translateX(0); }
+    25% { transform: translateX(-3px); }
+    50% { transform: translateX(3px); }
+    75% { transform: translateX(-3px); }
+    100% { transform: translateX(0); }
+  }
+</style>
+</head>
+<body>
+
+<div id="game"></div>
+
+<script>
+  const game = document.getElementById("game");
+  let step = 0;
+
+  const screens = [
+    { text: `Booting confidence…` },
+    { text: `Still loading…` },
+    { text: `Okay wow.<br>It’s you.` },
+    { text: `This is me being brave.` },
+    { 
+      text: `<h2 style="color:pink">Loading… Us?</h2>
+             <p>Will you be my girlfriend?</p>`,
+      buttons: ["YES 💖", "YES (obviously)"]
+    },
+    { text: `Achievement unlocked:<br>Courage 💖` }
+  ];
+
+  function createPixelArt() {
+    const pixel = document.createElement("div");
+    pixel.className = "pixel";
+
+    // Build pixel blocks
+    const blocks = [
+      {x: 2, y: 0, cls: "hair"},
+      {x: 3, y: 0, cls: "hair"},
+      {x: 4, y: 0, cls: "hair"},
+      {x: 1, y: 1, cls: "hair"},
+      {x: 2, y: 1, cls: "hair"},
+      {x: 3, y: 1, cls: "hair"},
+      {x: 4, y: 1, cls: "hair"},
+      {x: 5, y: 1, cls: "hair"},
+      {x: 2, y: 2, cls: "skin"},
+      {x: 3, y: 2, cls: "skin"},
+      {x: 4, y: 2, cls: "skin"},
+      {x: 2, y: 3, cls: "skin"},
+      {x: 3, y: 3, cls: "eye"},
+      {x: 4, y: 3, cls: "skin"},
+      {x: 2, y: 4, cls: "shirt"},
+      {x: 3, y: 4, cls: "shirt"},
+      {x: 4, y: 4, cls: "shirt"},
+      {x: 2, y: 5, cls: "shirt"},
+      {x: 3, y: 5, cls: "shirt"},
+      {x: 4, y: 5, cls: "shirt"},
+      {x: 2, y: 6, cls: "pants"},
+      {x: 3, y: 6, cls: "pants"},
+      {x: 4, y: 6, cls: "pants"},
+      {x: 2, y: 7, cls: "pants"},
+      {x: 3, y: 7, cls: "pants"},
+      {x: 4, y: 7, cls: "pants"}
+    ];
+
+    blocks.forEach(b => {
+      const block = document.createElement("div");
+      block.className = `block ${b.cls}`;
+      block.style.left = (b.x * 8) + "px";
+      block.style.top = (b.y * 8) + "px";
+      pixel.appendChild(block);
+    });
+
+    return pixel;
+  }
+
+  function playClickSound() {
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.06);
+  }
+
+  function render() {
+    game.innerHTML = "";
+    const data = screens[step];
+
+    // pixel art
+    const pixelArt = createPixelArt();
+    game.appendChild(pixelArt);
+
+    // text
+    const text = document.createElement("div");
+    text.innerHTML = data.text;
+    game.appendChild(text);
+
+    // buttons
+    if (data.buttons) {
+      data.buttons.forEach(label => {
+        const btn = document.createElement("button");
+        btn.textContent = label;
+        btn.onclick = () => {
+          playClickSound();
+          next();
+        };
+        game.appendChild(btn);
+      });
+
+      // add shake effect when ask screen appears
+      game.classList.add("shake");
+      setTimeout(() => game.classList.remove("shake"), 350);
+
+    } else if (step < screens.length - 1) {
+      const btn = document.createElement("button");
+      btn.textContent = "CLICK";
+      btn.onclick = () => {
+        playClickSound();
+        next();
+      };
+      game.appendChild(btn);
+    }
+  }
+
+  function next() {
+    step++;
+    if (step < screens.length) render();
+  }
+
+  render();
+</script>
+
+</body>
+</html>
